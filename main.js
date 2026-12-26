@@ -205,11 +205,31 @@ class ImageDeckView extends MarkdownRenderChild {
 
 class ImageDeckSettingTab extends PluginSettingTab {
   constructor(app, plugin) { super(app, plugin); this.plugin = plugin; }
+  getSettingDefinitions() {
+    const items = [
+      { name: "Default gallery height", desc: "Height in pixels.", render: setting => this.renderHeight(setting) },
+      { name: "Image fit", render: setting => this.renderFit(setting) },
+      { name: "Loop navigation", render: setting => this.renderLoop(setting) },
+      { name: "Show captions", render: setting => this.renderCaptions(setting) },
+      { name: "Open image on click", desc: "Open Vault images as a file and external images in the browser.", render: setting => this.renderOpenOnClick(setting) },
+      { name: "Thumbnail size", desc: "Between 44 and 160 pixels.", render: setting => this.renderThumbnailSize(setting) }
+    ];
+    return [{ type: "group", items }];
+  }
+
   display() {
     const { containerEl } = this;
     containerEl.empty();
     containerEl.createEl("h2", { text: "Image Deck" });
-    new Setting(containerEl).setName("Default gallery height").setDesc("Height in pixels.").addText(text => {
+    for (const item of this.getSettingDefinitions()[0].items) {
+      const setting = new Setting(containerEl).setName(item.name);
+      if (item.desc) setting.setDesc(item.desc);
+      item.render(setting);
+    }
+  }
+
+  renderHeight(setting) {
+    setting.addText(text => {
       text.inputEl.type = "number";
       text.inputEl.min = "0";
       text.inputEl.step = "any";
@@ -224,16 +244,31 @@ class ImageDeckSettingTab extends PluginSettingTab {
         });
       text.inputEl.insertAdjacentText("afterend", " px");
     });
-    new Setting(containerEl).setName("Image fit").addDropdown(dropdown => dropdown
+  }
+
+  renderFit(setting) {
+    setting.addDropdown(dropdown => dropdown
       .addOption("contain", "Contain").addOption("cover", "Cover").setValue(this.plugin.settings.fit)
       .onChange(async value => { this.plugin.settings.fit = value; await this.plugin.saveSettings(); }));
-    new Setting(containerEl).setName("Loop navigation").addToggle(toggle => toggle
+  }
+
+  renderLoop(setting) {
+    setting.addToggle(toggle => toggle
       .setValue(this.plugin.settings.loop).onChange(async value => { this.plugin.settings.loop = value; await this.plugin.saveSettings(); }));
-    new Setting(containerEl).setName("Show captions").addToggle(toggle => toggle
+  }
+
+  renderCaptions(setting) {
+    setting.addToggle(toggle => toggle
       .setValue(this.plugin.settings.captions).onChange(async value => { this.plugin.settings.captions = value; await this.plugin.saveSettings(); }));
-    new Setting(containerEl).setName("Open image on click").setDesc("Open Vault images as a file and external images in the browser.").addToggle(toggle => toggle
+  }
+
+  renderOpenOnClick(setting) {
+    setting.addToggle(toggle => toggle
       .setValue(this.plugin.settings.openOnClick).onChange(async value => { this.plugin.settings.openOnClick = value; await this.plugin.saveSettings(); }));
-    new Setting(containerEl).setName("Thumbnail size").setDesc("Between 44 and 160 pixels.").addSlider(slider => slider
+  }
+
+  renderThumbnailSize(setting) {
+    setting.addSlider(slider => slider
       .setLimits(44, 160, 4).setDynamicTooltip().setValue(this.plugin.settings.thumbnailSize)
       .onChange(async value => { this.plugin.settings.thumbnailSize = value; await this.plugin.saveSettings(); }));
   }

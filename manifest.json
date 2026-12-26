@@ -1,7 +1,7 @@
 {
   "id": "image-deck",
   "name": "Image Deck",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "minAppVersion": "1.4.0",
   "description": "Turn image-deck code blocks into an interactive image gallery.",
   "author": "rk009",
