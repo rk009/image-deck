@@ -1,6 +1,6 @@
 "use strict";
 
-const { Plugin, PluginSettingTab, Setting, MarkdownRenderChild, Notice } = require("obsidian");
+const { Plugin, PluginSettingTab, Setting, MarkdownRenderChild, MarkdownPreviewRenderer, Modal, requireApiVersion } = require("obsidian");
 
 const DEFAULT_SETTINGS = {
   height: "480px",
@@ -90,13 +90,13 @@ class ImageDeckView extends MarkdownRenderChild {
 
   resolve(item) {
     if (/^https?:\/\//i.test(item.target) || /^data:image\//i.test(item.target)) {
-      return { ...item, src: item.target, file: null };
+      return { ...item, src: item.target };
     }
     const decoded = decodePath(item.target.replace(/^<|>$/g, ""));
     const file = this.plugin.app.metadataCache.getFirstLinkpathDest(decoded, this.sourcePath);
     return file
-      ? { ...item, src: this.plugin.app.vault.getResourcePath(file), file }
-      : { ...item, src: "", file: null };
+      ? { ...item, src: this.plugin.app.vault.getResourcePath(file) }
+      : { ...item, src: "" };
   }
 
   render() {
@@ -145,7 +145,11 @@ class ImageDeckView extends MarkdownRenderChild {
       this.touchStartX = null;
       if (Math.abs(distance) >= 45) this.move(distance > 0 ? -1 : 1);
     }, { passive: true });
-    this.mainImage.addEventListener("click", () => this.openCurrent());
+    this.mainImage.toggleClass("is-zoomable", this.options.openOnClick);
+    this.mainImage.addEventListener("click", event => {
+      if (!this.options.openOnClick) return event.preventDefault();
+      this.openCurrent(event);
+    });
     this.select(this.index, false);
   }
 
@@ -154,7 +158,8 @@ class ImageDeckView extends MarkdownRenderChild {
       cls: "image-deck-thumbnail",
       attr: { type: "button", role: "tab", "aria-label": item.caption || `Image ${index + 1}` }
     });
-    if (item.src) button.createEl("img", { attr: { src: item.src, alt: "", loading: "lazy", draggable: "false" } });
+    // Obsidian includes every img in the note in its lightbox navigation.
+    if (item.src) button.style.backgroundImage = `url(${CSS.escape(item.src)})`;
     else button.createSpan({ cls: "image-deck-thumbnail-missing", text: "?" });
     button.addEventListener("click", event => {
       event.preventDefault();
@@ -195,11 +200,26 @@ class ImageDeckView extends MarkdownRenderChild {
     }
   }
 
-  async openCurrent() {
-    if (!this.options.openOnClick) return;
+  openCurrent(event) {
     const item = this.items[this.index];
-    if (item?.file) await this.plugin.app.workspace.getLeaf(false).openFile(item.file);
-    else if (item?.src && /^https?:\/\//i.test(item.src)) window.open(item.src, "_blank", "noopener");
+    if (!item?.src) return;
+
+    if (requireApiVersion("1.13.2")) {
+      // Reading view handles the bubbling click. Code blocks in Live Preview
+      // have no image widget, so use the same internal handler for this stage.
+      if (this.mainImage.closest(".markdown-preview-sizer")) return;
+      const handleMediaClick = MarkdownPreviewRenderer?.prototype.handleMediaClick;
+      if (handleMediaClick) {
+        event.preventDefault();
+        handleMediaClick.call({ sections: [{ el: this.stageEl }] }, event, this.mainImage);
+        return;
+      }
+    }
+
+    const modal = new Modal(this.plugin.app);
+    modal.modalEl.addClass("image-deck-modal");
+    modal.contentEl.createEl("img", { attr: { src: item.src, alt: this.mainImage.alt } });
+    modal.open();
   }
 }
 
@@ -211,7 +231,7 @@ class ImageDeckSettingTab extends PluginSettingTab {
       { name: "Image fit", render: setting => this.renderFit(setting) },
       { name: "Loop navigation", render: setting => this.renderLoop(setting) },
       { name: "Show captions", render: setting => this.renderCaptions(setting) },
-      { name: "Open image on click", desc: "Open Vault images as a file and external images in the browser.", render: setting => this.renderOpenOnClick(setting) },
+      { name: "Open image on click", desc: "Open the image in Obsidian's lightbox when available.", render: setting => this.renderOpenOnClick(setting) },
       { name: "Thumbnail size", desc: "Between 44 and 160 pixels.", render: setting => this.renderThumbnailSize(setting) }
     ];
     return [{ type: "group", items }];

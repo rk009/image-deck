@@ -31,6 +31,6 @@ For `height`, a number without a unit is treated as pixels (e.g. `height: 480`).
 
 `height`は数字だけで指定でき、ピクセル単位として扱われます（例：`height: 480`）。`480px`、`60vh`、`auto`などのCSS値にも対応しています。
 
-Use the arrow buttons, keyboard Left/Right/Home/End keys, thumbnail buttons, or a horizontal swipe on mobile to change images. Clicking the main image opens the corresponding Vault file by default.
+Use the arrow buttons, keyboard Left/Right/Home/End keys, thumbnail buttons, or a horizontal swipe on mobile to change images. Clicking the main image opens Obsidian's lightbox in reading view and Live Preview when available. Large images fit the screen initially and can be zoomed. Live Preview uses Obsidian's internal image click handler. If the lightbox is unavailable, the image opens at its original size in a scrollable modal. Set `openOnClick: false` to disable this behavior.
 
-画像は、矢印ボタン、キーボードの左右矢印・Home・Endキー、サムネイルのクリック、モバイルでの左右スワイプで切り替えられます。既定では、メイン画像をクリックすると対応するVault内のファイルを開きます。
+画像は、矢印ボタン、キーボードの左右矢印・Home・Endキー、サムネイルのクリック、モバイルでの左右スワイプで切り替えられます。閲覧モードとライブプレビューでは、メイン画像をクリックすると Obsidian 標準のライトボックスが開きます。大きな画像は画面に収まるサイズで開き、拡大できます。ライブプレビューでは Obsidian 内部の画像クリック処理を利用します。ライトボックスが使えない環境では、スクロールできるモーダルに原寸で表示します。クリックでの表示を無効にするには `openOnClick: false` を指定します。
